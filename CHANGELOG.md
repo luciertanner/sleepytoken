@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The morning report says `1 agent`, `1 run` and `1 limit hit` for a count of one, in `REPORT.md`, the `good morning` line and the notification. Before, it said `1 agents`, `1 runs` and `1 limits hit` (#146).
+- `run --for 0m` (or `0h`, `0s`) fails with the `--for takes a duration like 6h, 90m or 1h30m` error before the night starts. Before, it set the wake time to now and stopped with "the wake time has already passed", though no wake time was given. `0h30m` is still 30 minutes (#152).
 - `run --for 6h` shows the night as `(6h 0m)` instead of `(5h 59m)`: the span on the night's first line is rounded to the nearest minute, as the start is taken a few milliseconds after the wake time is set (#145).
 - `sleepytoken ideas | head` (and `ideas --json | head`) stops quietly when the reader closes the pipe, like `status` and `replay`. Before, a list longer than the pipe buffer panicked with `failed printing to stdout: Broken pipe` (#148).
 - Org notes: statistics cookies like `[1/3]`, `[50%]`, `[/]` or `[%]` are dropped from heading titles, so `* TODO Ship the checklist generator [1/3]` is listed as `TODO: Ship the checklist generator` and keeps the same text as the counter moves. Other brackets, like `[draft]` or a link, stay (#151).
@@ -12,6 +14,7 @@
 - Markdown notes: lists under headings like `## TODOs`, `## To-do` or `## To-Dos` are read as ideas, as under `## TODO`. Before, the plural and the hyphen kept the heading from matching (#129).
 - `sleepytoken pin " "` fails with `nothing to pin` instead of queueing an empty task, and `status` no longer counts a blank `- ` line as pinned for tonight (#131).
 - Markdown notes: `+ TODO: ...` and numbered lines like `1. Idea: ...` or `1) Idea: ...` are listed as ideas, like `- TODO: ...`. Before, only `-` and `*` lines were, unless they sat under a heading like *Ideas* (#116).
+- `run --max-tasks 0` (or `max_tasks = 0` in the config) fails with `max_tasks must be at least 1` before the night folder is made, instead of finding ideas and then saying there is nothing to work on (#147).
 - Markdown notes: a heading underlined with `===` or `---`, like `Ideas` over `-----`, is read like `## Ideas`, so the list under it is listed. Before, those ideas were skipped. A `---` after a blank line is still a rule (#118).
 - An agent ended by a signal is reported as `killed by signal 9` instead of `exit -1` (on Unix), and an agent that printed nothing no longer leaves a trailing `: ` after `exit 3` (#108).
 - Markdown notes: a task cancelled as `- [-]`, the way Obsidian writes it, is skipped like a done `[x]` box, also with `+` and `1.` list markers. Before, under a heading like *Ideas* it was listed as an idea, box and all (#94).
