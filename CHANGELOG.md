@@ -26,6 +26,7 @@
 - `sleepytoken init` leaves `sources.markdown` commented out and says which note folders it found. Writing them replaced the default folders, so Obsidian, Logseq and Claude's memory files were no longer read (#69).
 - `sleepytoken init` writes `reserve_percent` only for agents that report how much is left (Codex and Antigravity CLI). It no longer writes one for Claude, where it did nothing (#68).
 - Errors are printed to stderr, so `sleepytoken ideas --json > file` no longer writes an error into the file, and `2>/dev/null` hides them (#71).
+- `sleepytoken pin "continue <folder>"` fails with `no task to continue at <folder> (it has no TASK.md)` when the folder is not a task folder, instead of queueing a new task called `continue ...`. Nothing is written to the queue (#150).
 - An empty `NO_COLOR=` no longer turns colors off; only a non-empty value does, as https://no-color.org says (#72).
 - Markdown notes: a tag line like `#work` or `#project/sleepytoken` is no longer read as a heading, so the ideas under `## Ideas` that follow it are kept. A heading needs a space after its `#` marks, or nothing else on the line (#73).
 - Markdown notes in a folder reachable under two names, like `~/notes` and `~/Notes` on a case-insensitive disk, or through a link, are read once instead of counting as two mentions (#70).
