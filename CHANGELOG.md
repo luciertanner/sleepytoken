@@ -20,7 +20,7 @@
 - Markdown notes: a task cancelled as `- [-]`, the way Obsidian writes it, is skipped like a done `[x]` box, also with `+` and `1.` list markers. Before, under a heading like *Ideas* it was listed as an idea, box and all (#94).
 - A wait in fractional seconds, like Gemini's `Please retry in 15.002899939s.`, is now read and rounded up to whole seconds, so the agent waits 16 seconds instead of the default 45 minutes (#107).
 - `sleepytoken run --run-minutes 60` sets the longest single agent run for one night, instead of `run_minutes` in the config, and `--reserve 20` keeps 20% for the morning on agents that report how much is left. The night's first line shows the window, minutes per run and the task cap; each run's line shows the time left before wake; `status` shows how long until a limit resets and each agent's reserve (#62, #64 by @qinghuanandejiangshi).
-- A pick whose kind is written `Research`, `FIX` or ` build ` is kept as `research`, `fix` or `build`, instead of becoming a build task. Unknown kinds still become build.
+- A pick whose kind is written `Research`, `FIX` or ` build ` is kept as `research`, `fix` or `build`, instead of becoming a build task. Unknown kinds still become build (#149).
 - Markdown notes: task boxes written as `+ [ ]` or `1. [ ]` are read as ideas, like `- [ ]`, and their `[x]` forms are skipped as done. Before, they were glued onto the idea above (#74).
 - `sleepytoken config` says when `notify_url` will be ignored because it has no `https://` or `http://`, instead of showing it as if it worked (#77).
 - `sleepytoken init` leaves `sources.markdown` commented out and says which note folders it found. Writing them replaced the default folders, so Obsidian, Logseq and Claude's memory files were no longer read (#69).
