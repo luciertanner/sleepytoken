@@ -14,7 +14,7 @@ pub const COMMON_PATTERNS: &[&str] = &[
     r"(?i)too many requests",
     r"(?i)out of (?:credits|tokens|usage)",
     r"(?i)(?:weekly|daily|monthly) limit",
-    r"\b429\b",
+    r"(?i)(?:(?:error|status|code|http)(?:\s+code)?\W{0,3}|http/[\d.]+\s+)429\b",
 ];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -160,6 +160,31 @@ mod tests {
 
     fn at(h: u32, m: u32) -> DateTime<Local> {
         Local.with_ymd_and_hms(2026, 12, 8, h, m, 0).unwrap()
+    }
+
+    #[test]
+    fn a_429_is_a_limit_only_as_an_http_status() {
+        let m = Matcher::new(&[]);
+        for text in [
+            "Error: 429 Too Many Requests",
+            "error 429",
+            "HTTP 429",
+            "HTTP/1.1 429 Too Many Requests",
+            "status: 429",
+            "status code 429",
+            r#"{"error": {"code": 429, "message": "slow down"}}"#,
+        ] {
+            assert!(m.hit(text, ExitStatus::Failed, 80), "{text}");
+        }
+        for text in [
+            "Fixed #429: the upload form now checks the file size.",
+            "Fix issue 429 in the upload form",
+            "Reviewed PR 429 and left two comments.",
+            "Opened pull request 429.",
+        ] {
+            assert!(!m.hit(text, ExitStatus::Ok, 80), "{text}");
+            assert!(!m.hit(text, ExitStatus::Failed, 80), "{text}");
+        }
     }
 
     #[test]
