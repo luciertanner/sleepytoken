@@ -37,6 +37,7 @@
 - Windows: when a run's time is up or you press Ctrl-C, the agent and every tool it started are stopped, not just the agent. They are held in a Job Object, as process groups do on macOS and Linux.
 - Homebrew: `Formula/sleepytoken.rb` installs the macOS and Linux release binaries, and every release now ships a matching `sleepytoken.rb` made by `scripts/homebrew-formula.mjs` (#24, #36 by @qinghuanandejiangshi).
 - `run --dry-run` no longer creates or removes folders under `--out`. A real run skips existing dated folders even if they have no `events.jsonl` (#66).
+- Gemini and Qwen Code no longer stop for the night when a reply only mentions a quota: they use the same narrower quota patterns as Antigravity (`quota limit`, `quota reached`, `out of quota`, `insufficient quota`).
 - `sleepytoken status | head` no longer panics when the pipe closes early. The status lines now use the same quiet exit on a broken pipe as `replay` (#111).
 - Releases: when the version is already on npm, the release workflow compares the published binaries with the ones it built and fails if they differ. Before, it passed without checking, so npm could ship macOS binaries other than the GitHub release and Homebrew (#112).
 - README: the sources table has an Apple Reminders row (open reminders from every list, skipping ones due in the past week), and the Markdown row names all six repository note files: `TODO.md`, `IDEAS.md`, `ROADMAP.md`, `BACKLOG.md`, `NOTES.md` and `PLAN.md` (#102).
