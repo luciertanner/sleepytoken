@@ -259,6 +259,8 @@ Set `SLEEPYTOKEN_HOME=/some/folder` to move that whole folder instead, for examp
   your wake time), sleepytoken also writes where it stopped into `NOTES.md`, so the next agent, or
   you, picks up from there. The morning report is rewritten after every save, so it is ready even if
   the night ends early.
+  Checkpoint commits on a fix branch skip your repository's hooks (`--no-verify`), so a failing linter
+  never loses half-finished work. Run your hooks yourself before you merge the branch.
 - **Subscriptions only.** sleepytoken never uses an API key of its own; it runs the agents with the
   logins you already have. When a provider says the limit is reached, that agent stops until its
   window resets.

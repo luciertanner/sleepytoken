@@ -277,7 +277,7 @@ pub fn write(
         s.push('\n');
         match (&t.branch, &t.repo) {
             (Some(b), Some(repo)) => s.push_str(&format!(
-                "Keep: `git -C {repo} log {b}` and merge it yourself · Continue: `sleepytoken pin \"continue {dir}\"` · Discard: `git -C {repo} worktree remove {dir} && git -C {repo} branch -D {b}`\n",
+                "Keep: `git -C {repo} log {b}` and merge it yourself (checkpoint commits skipped your hooks: run them before merging) · Continue: `sleepytoken pin \"continue {dir}\"` · Discard: `git -C {repo} worktree remove {dir} && git -C {repo} branch -D {b}`\n",
                 repo = util::shell_path(repo),
                 dir = util::shell_path(&t.dir),
             )),
@@ -434,6 +434,49 @@ mod tests {
         );
         let summary = write(dir.path(), &[], &[], now, now).unwrap();
         assert!(summary.contains(", 0 runs, 0 limits hit · "), "{summary}");
+    }
+
+    fn task(kind: &str, dir: &Path, repo: Option<&Path>) -> Task {
+        Task {
+            slug: "a-task".into(),
+            title: "A task".into(),
+            kind: kind.into(),
+            why: String::new(),
+            brief: String::new(),
+            repo: repo.map(Path::to_path_buf),
+            from: vec![],
+            dir: dir.to_path_buf(),
+            branch: repo.map(|_| "sleepytoken/a-task".into()),
+            status: crate::tasks::Status::Done,
+            agents: vec![],
+            last_agent: None,
+            runs: 1,
+            failures: 0,
+            note: String::new(),
+            limited_by: vec![],
+        }
+    }
+
+    #[test]
+    fn a_fix_keep_line_says_checkpoints_skipped_the_hooks() {
+        let night = tempfile::tempdir().unwrap();
+        let now = Local::now();
+        let fix = task(
+            "fix",
+            &night.path().join("fix"),
+            Some(&night.path().join("repo")),
+        );
+        let build = task("build", &night.path().join("build"), None);
+        write(night.path(), &[fix, build], &[], now, now).unwrap();
+        let report = std::fs::read_to_string(night.path().join("REPORT.md")).unwrap();
+        let keeps: Vec<&str> = report.lines().filter(|l| l.starts_with("Keep: ")).collect();
+        assert_eq!(keeps.len(), 2, "{report}");
+        assert!(
+            keeps[0].contains("checkpoint commits skipped your hooks: run them before merging"),
+            "{}",
+            keeps[0]
+        );
+        assert!(!keeps[1].contains("hooks"), "{}", keeps[1]);
     }
 
     #[test]
