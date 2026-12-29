@@ -186,6 +186,19 @@ pub fn invoke(
     } else {
         limits::ExitStatus::Failed
     };
+    // Grok CLI reports a failed request with exit 0, so only its error line says so.
+    if status.success()
+        && agent.name == "grok"
+        && let Some(error) = limits::grok_error(&tail)
+    {
+        return if matcher.hit(&error, limits::ExitStatus::Failed, error.len() as u64) {
+            Outcome::Limit(limits::parse_reset(&error, Local::now()))
+        } else if limits::offline(&error) {
+            Outcome::Offline
+        } else {
+            Outcome::Failed(format!("exit 0: {}", util::cut(&error, 120)))
+        };
+    }
     if matcher.hit(&tail, exit, written) {
         return Outcome::Limit(limits::parse_reset(&tail, Local::now()));
     }
@@ -766,5 +779,87 @@ mod tests {
         assert_eq!(after_prompt(&echoed, prompt), "\nERROR: not signed in");
         assert_eq!(after_prompt("not signed in", prompt), "not signed in");
         assert_eq!(after_prompt("hi\nENOTFOUND", "hi\n\n"), "\nENOTFOUND");
+    }
+
+    /// Runs an agent named `name` that prints `output` and exits with 0.
+    fn printed(name: &str, output: &str) -> Outcome {
+        let tmp = tempfile::tempdir().unwrap();
+        std::fs::write(tmp.path().join("out.txt"), output).unwrap();
+        let command: &[&str] = if cfg!(windows) {
+            &["cmd", "/C", "type out.txt & rem", "{prompt}"]
+        } else {
+            &["sh", "-c", "cat out.txt", "{prompt}"]
+        };
+        let agent = Agent {
+            name: name.into(),
+            command: command.iter().map(|s| s.to_string()).collect(),
+            limit_patterns: vec![],
+            sessions: vec![],
+            usage: crate::agents::UsageKind::None,
+            path: None,
+            like: None,
+            env: Vec::new(),
+            reserve_percent: None,
+            weekly_reserve_percent: None,
+            daily_requests: None,
+            stop: None,
+        };
+        invoke(
+            &agent,
+            &Matcher::new(&[]),
+            "task",
+            tmp.path(),
+            &tmp.path().join("log.txt"),
+            Local::now() + chrono::Duration::seconds(60),
+            &mut || TickAction::Continue,
+        )
+    }
+
+    /// A line as `grok -p` of `@vibe-kit/grok-cli` prints it, `role` first.
+    fn line(role: &str, content: &str) -> String {
+        let content = serde_json::Value::from(content);
+        format!("{{\"role\":\"{role}\",\"content\":{content}}}\n")
+    }
+
+    /// What it prints when the request fails: it exits with 0.
+    fn grok_output(error: &str) -> String {
+        let reply = format!("Sorry, I encountered an error: {error}");
+        line("user", &"x".repeat(6000)) + &line("assistant", &reply)
+    }
+
+    #[test]
+    fn a_grok_error_with_exit_0_is_not_a_finished_run() {
+        let gone = printed(
+            "grok",
+            &grok_output("Grok API error: 410 \"Live search is deprecated.\""),
+        );
+        assert!(
+            matches!(&gone, Outcome::Failed(msg) if msg.contains("Grok API error: 410")),
+            "{gone:?}"
+        );
+        let limited = printed("grok", &grok_output("Grok API error: 429 \"slow down\""));
+        assert!(matches!(limited, Outcome::Limit(_)), "{limited:?}");
+    }
+
+    #[test]
+    fn a_reply_that_mentions_a_grok_error_is_a_finished_run() {
+        let text = "Sorry, I encountered an error: Grok API error: 429";
+        let user = line("user", "task");
+        for output in [
+            // Quoted in the middle of a reply.
+            user.clone() + &line("assistant", &format!("Fixed the message `{text}`.")),
+            // A reply after tool calls: the CLI prints only the prompt before its own error.
+            user.clone()
+                + &line("assistant", "Using tools")
+                + &line("tool", "ok")
+                + &line("assistant", text),
+        ] {
+            assert_eq!(printed("grok", &output), Outcome::Ok, "{output}");
+        }
+        // Only Grok CLI prints errors this way.
+        assert_eq!(
+            printed("other", &grok_output("Grok API error: 410")),
+            Outcome::Ok
+        );
     }
 }

@@ -94,6 +94,24 @@ pub fn offline(output: &str) -> bool {
         .is_some_and(|re| re.is_match(output))
 }
 
+/// The error of a `grok -p` run that failed: Grok CLI (`@vibe-kit/grok-cli`) exits with 0 then,
+/// and prints JSON lines, the prompt and one reply that holds the error. A reply that only
+/// mentions such a text, or one that comes after other replies or tool results, is the agent's.
+pub fn grok_error(output: &str) -> Option<String> {
+    let mut lines = output
+        .lines()
+        .rev()
+        .filter(|line| line.starts_with(r#"{"role":""#));
+    let last: serde_json::Value = serde_json::from_str(lines.next()?).ok()?;
+    if last["role"] != "assistant" || lines.any(|l| !l.starts_with(r#"{"role":"user""#)) {
+        return None;
+    }
+    let content = last["content"].as_str()?;
+    content
+        .strip_prefix("Sorry, I encountered an error: ")
+        .map(str::to_string)
+}
+
 fn last_chars(text: &str, n: usize) -> &str {
     if text.len() <= n {
         return text;
