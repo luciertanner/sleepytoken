@@ -8,7 +8,7 @@ use chrono::NaiveTime;
 
 use crate::agents::{self, UsageKind};
 use crate::config::Config;
-use crate::sources::opencode;
+use crate::sources::{crush, opencode};
 use crate::ui;
 use crate::util;
 
@@ -339,24 +339,36 @@ pub fn run_init(path: &Path, yes: bool, force: bool) -> Result<()> {
     Ok(())
 }
 
-/// The OpenCode databases `ideas` reads, for the `source` line of `config`.
-fn databases_line(dbs: &[PathBuf]) -> Option<String> {
+/// The databases `ideas` reads for `agent`, for the `source` line of `config`.
+fn databases_line(agent: &str, dbs: &[PathBuf]) -> Option<String> {
     (!dbs.is_empty()).then(|| {
         let names: Vec<String> = dbs.iter().map(|db| util::tilde(db)).collect();
-        format!("opencode: {}", names.join(", "))
+        format!("{agent}: {}", names.join(", "))
     })
 }
 
-pub fn format_show(cfg: &Config, explicit: Option<&Path>) -> Result<String> {
-    format_show_with(cfg, explicit, &opencode::agent_databases)
+/// The databases read for the agents that keep their sessions in one, OpenCode and Crush.
+fn session_databases(agent: &agents::Agent) -> Vec<PathBuf> {
+    match agent.name.as_str() {
+        "opencode" => opencode::agent_databases(agent),
+        "crush" => crush::agent_databases()
+            .into_iter()
+            .map(|(db, _)| db)
+            .collect(),
+        _ => Vec::new(),
+    }
 }
 
-/// [`format_show`], with how OpenCode's databases are found: tests pass their own, so the
-/// output does not depend on the OpenCode installed where they run.
+pub fn format_show(cfg: &Config, explicit: Option<&Path>) -> Result<String> {
+    format_show_with(cfg, explicit, &session_databases)
+}
+
+/// [`format_show`], with how session databases are found: tests pass their own, so the
+/// output does not depend on the OpenCode or Crush installed where they run.
 fn format_show_with(
     cfg: &Config,
     explicit: Option<&Path>,
-    opencode_dbs: &dyn Fn(&agents::Agent) -> Vec<PathBuf>,
+    session_dbs: &dyn Fn(&agents::Agent) -> Vec<PathBuf>,
 ) -> Result<String> {
     let wake = cfg.wake.as_deref().unwrap_or("08:00");
     validate_wake(wake)?;
@@ -510,11 +522,13 @@ fn format_show_with(
         source_parts.push(format!("repos: {}", found(&cfg.sources.repos)));
     }
     // These files sit outside the agent's session folders, so name the ones `ideas` will read.
-    if let Some(agent) = agents.iter().find(|a| a.name == "opencode")
-        && crate::sources::reads_sessions(cfg, agent)
-        && let Some(dbs) = databases_line(&opencode_dbs(agent))
-    {
-        source_parts.push(dbs);
+    for name in ["opencode", "crush"] {
+        if let Some(agent) = agents.iter().find(|a| a.name == name)
+            && crate::sources::reads_sessions(cfg, agent)
+            && let Some(dbs) = databases_line(name, &session_dbs(agent))
+        {
+            source_parts.push(dbs);
+        }
     }
     if !source_parts.is_empty() {
         lines.push(format!(
@@ -1071,15 +1085,15 @@ sessions = [{:?}, {:?}]
 
     #[test]
     fn format_show_names_the_opencode_databases_ideas_reads() {
-        assert_eq!(databases_line(&[]), None);
+        assert_eq!(databases_line("opencode", &[]), None);
         let one = PathBuf::from("/data/opencode.db");
         assert_eq!(
-            databases_line(std::slice::from_ref(&one)).as_deref(),
+            databases_line("opencode", std::slice::from_ref(&one)).as_deref(),
             Some("opencode: /data/opencode.db")
         );
         let two = [one, PathBuf::from("/data/opencode-beta.db")];
         assert_eq!(
-            databases_line(&two).as_deref(),
+            databases_line("opencode", &two).as_deref(),
             Some("opencode: /data/opencode.db, /data/opencode-beta.db")
         );
         let found = |_: &agents::Agent| vec![PathBuf::from("/data/opencode.db")];
@@ -1098,6 +1112,19 @@ sessions = [{:?}, {:?}]
                 .unwrap()
                 .contains("opencode: /data/opencode.db")
         );
+    }
+
+    #[test]
+    fn format_show_names_the_crush_databases_ideas_reads() {
+        let found = |agent: &agents::Agent| match agent.name.as_str() {
+            "crush" => vec![PathBuf::from("/code/app/.crush/crush.db")],
+            _ => Vec::new(),
+        };
+        let on = format_show_with(&Config::default(), None, &found).unwrap();
+        assert!(on.contains("crush: /code/app/.crush/crush.db"), "{on}");
+        let skipped: Config = toml::from_str("[sources]\nskip = [\"crush\"]\n").unwrap();
+        let off = format_show_with(&skipped, None, &found).unwrap();
+        assert!(!off.contains("crush:"), "{off}");
     }
 
     #[test]

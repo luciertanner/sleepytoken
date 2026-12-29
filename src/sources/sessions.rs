@@ -7,7 +7,7 @@ use chrono::{DateTime, Local, TimeZone};
 use serde_json::Value;
 use walkdir::WalkDir;
 
-use super::{Item, git_root, opencode};
+use super::{Item, crush, git_root, opencode};
 use crate::agents::Agent;
 use crate::ideas;
 use crate::util;
@@ -34,7 +34,15 @@ pub fn read_agent(agent: &Agent, days: u32, skip_under: &Path) -> (Vec<Item>, us
     } else {
         Vec::new()
     };
-    read_agent_with(agent, days, skip_under, &dbs)
+    let (mut items, mut files, mut problems) = read_agent_with(agent, days, skip_under, &dbs);
+    if agent.name == "crush" {
+        let (more, n, failed) =
+            crush::items(&agent.name, &crush::agent_databases(), days, skip_under);
+        items.extend(more);
+        files += n;
+        problems.extend(failed);
+    }
+    (items, files, problems)
 }
 
 /// [`read_agent`], with the session databases to read next to the session folders.

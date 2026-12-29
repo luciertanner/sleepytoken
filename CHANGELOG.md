@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Crush sessions are read for ideas, from the `.crush/crush.db` of every project Crush lists in its `projects.json`. Subagent sessions, compaction summaries and the prompts Crush writes itself are skipped, and `sleepytoken config` names the databases. Before, nothing you asked Crush was read.
 - A run that ends because the network is down is not a failure any more: the night says `offline · retrying at 02:45`, the task goes back in the queue and the agent tries again after 5 minutes, also when it was picking work. The report says `could not reach the network` for an agent that was offline at the end. Before, three such runs, about a minute, stopped each agent for the night and gave up its task (#678).
 - Aider takes part only when it has a model or an API key: a key like `OPENAI_API_KEY`, `AIDER_MODEL`, a `~/.aider.conf.yml`, or `--model` in its `command`. Without one the night leaves it out, `status`, the page, the log and the report say what to set, and a night with no other agent does not start. Before, every aider run and pick opened a browser to log in and waited there for up to 5 minutes (#673).
 - A `claude -p` run that a script starts inside the Claude desktop app stays out of the ideas, as other scripted runs do. Claude Code marks it with the app's own `entrypoint`, so its prompt was read as something you asked, and one that runs often came up first (#681).

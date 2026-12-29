@@ -164,7 +164,7 @@ A model or key that only a repository's own `.aider.conf.yml` or `.env` sets is 
 
 | Source | What it reads |
 | --- | --- |
-| Agent sessions | what you asked Claude Code, Codex, Gemini CLI, Antigravity CLI, Copilot, Cursor, OpenCode, Qwen, Goose, Grok and Droid in the last 21 days, and how each session ended |
+| Agent sessions | what you asked Claude Code, Codex, Gemini CLI, Antigravity CLI, Copilot, Cursor, OpenCode, Qwen, Goose, Grok, Droid and Crush in the last 21 days, and how each session ended |
 | Markdown notes | unchecked `- [ ]` boxes, `Idea:` / `TODO:` / `Next:` lines and lists under headings like *Ideas* or *Next steps* (or in an Obsidian `[!todo]` callout), in Obsidian, Logseq, `~/notes`, Claude's memory files, and `TODO.md` / `IDEAS.md` / `ROADMAP.md` / `BACKLOG.md` / `NOTES.md` / `PLAN.md` in your repositories. Skipped: `archive/` and `archives/` folders below a notes folder (a folder you list in `sources.markdown` is read even when it is named `Archive`) |
 | Org notes | every `.org` file in your org folders (up to 8 levels deep, files up to 4 MiB): open entries using each file's own `#+TODO:` keywords (so custom states like NEXT, WAIT or SOMEDAY work as is), open checkboxes and `Idea:` lines, and plain headings edited recently, as note snippets. REF, REFERENCE, NOTE and NOTES entries count as notes, not tasks. Skipped: done entries and their children, `COMMENT` and `:ARCHIVE:` subtrees, files tagged `#+FILETAGS: :ARCHIVE:`, `archive.org` and `*_archive.org` files and `archive/` folders found in org folders (unless listed by name in `sources.org`) |
 | Bear and Apple Notes | the same lines, from notes changed in the last four months |
@@ -189,6 +189,11 @@ channels, as well as from the `storage` files of OpenCode before 1.2. The databa
 read-only with the SQLite built into sleepytoken, so `sqlite3` is not needed. Subagent sessions,
 archived sessions, and the messages a fork copied from its parent are skipped. `sleepytoken config`
 names each database it will read.
+
+Crush sessions are read from the `crush.db` of each project listed in Crush's `projects.json`
+(in `$CRUSH_GLOBAL_DATA`, `$XDG_DATA_HOME/crush`, `%LOCALAPPDATA%\crush` on Windows or
+`~/.local/share/crush` elsewhere), read-only as for OpenCode. Subagent sessions, compaction summaries
+and the prompts Crush writes itself are skipped.
 
 Mining happens on your machine. Before ideas go to the picking agent, keys, tokens, passwords and
 email addresses are replaced with `[redacted]`, and only short snippets are sent. An idea that came up

@@ -158,15 +158,15 @@ pub fn items(
 
 /// One user or assistant turn, as the queries return it.
 #[derive(Debug, Clone, PartialEq)]
-struct Turn {
-    session: String,
-    directory: Option<String>,
+pub(super) struct Turn {
+    pub(super) session: String,
+    pub(super) directory: Option<String>,
     /// When the session was created, in milliseconds: sessions are kept in this order.
-    started: i64,
-    user: bool,
-    text: String,
+    pub(super) started: i64,
+    pub(super) user: bool,
+    pub(super) text: String,
     /// When the message was created, in milliseconds.
-    at: i64,
+    pub(super) at: i64,
 }
 
 /// The sessions in `db` with messages from the last `days`, newest first.
@@ -176,7 +176,7 @@ pub fn read(db: &Path, days: u32) -> Result<Vec<(DateTime<Local>, Session)>> {
     Ok(sessions(turns))
 }
 
-fn open(db: &Path) -> rusqlite::Result<Connection> {
+pub(super) fn open(db: &Path) -> rusqlite::Result<Connection> {
     // Read-only, and without SQLITE_OPEN_CREATE: a missing file is an error, never a new database.
     // The WAL is read too, so a session OpenCode has not checkpointed yet is still seen.
     let mut conn = Connection::open_with_flags(
@@ -241,7 +241,7 @@ fn query(db: &Path, since: i64) -> Result<Vec<Turn>> {
     Ok(turns)
 }
 
-fn rows(conn: &Connection, sql: &str, since: i64) -> rusqlite::Result<Vec<Turn>> {
+pub(super) fn rows(conn: &Connection, sql: &str, since: i64) -> rusqlite::Result<Vec<Turn>> {
     let mut stmt = conn.prepare(sql)?;
     let mut found = stmt.query_map([since], |r| {
         Ok((
@@ -388,7 +388,7 @@ const V1_TURNS: &str = concat!(
 /// Turns grouped into sessions, newest first. A prompt already seen with the same text and time is
 /// a copy: a fork copies its parent's messages, times included, and a session moved from the
 /// OpenCode 1 tables to the OpenCode 2 ones keeps them too.
-fn sessions(mut turns: Vec<Turn>) -> Vec<(DateTime<Local>, Session)> {
+pub(super) fn sessions(mut turns: Vec<Turn>) -> Vec<(DateTime<Local>, Session)> {
     turns.sort_by(|a, b| {
         (a.started, &a.session, a.at, !a.user).cmp(&(b.started, &b.session, b.at, !b.user))
     });

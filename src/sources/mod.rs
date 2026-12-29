@@ -10,6 +10,7 @@ use crate::config::Config;
 use crate::ideas;
 use crate::report::count;
 
+pub mod crush;
 pub mod notes;
 pub mod opencode;
 pub mod org;
@@ -166,9 +167,10 @@ pub fn collect(cfg: &Config, agents: &[Agent]) -> (Vec<Item>, Vec<SourceReport>)
 }
 
 /// Whether `ideas` and `run` read `agent`'s sessions; `config` names the same ones. An empty
-/// `sessions` list turns them off, OpenCode's databases included.
+/// `sessions` list turns them off, OpenCode's databases included. Crush has no session folders:
+/// its databases are listed in its own `projects.json`.
 pub fn reads_sessions(cfg: &Config, agent: &Agent) -> bool {
-    !agent.sessions.is_empty() && cfg.source_on(&agent.name)
+    (!agent.sessions.is_empty() || agent.name == "crush") && cfg.source_on(&agent.name)
 }
 
 pub fn git_root(start: &Path) -> Option<PathBuf> {
